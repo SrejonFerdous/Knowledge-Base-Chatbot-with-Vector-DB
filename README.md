@@ -70,7 +70,7 @@ python evaluate.py app          # hit rate of the app's retriever
 
 ## 10 test questions
 
-The questions, expected answers and expected sources are in [`data/test_questions.json`](data/test_questions.json). Two of them have no answer in the book. In the last run, all 10 passed an automatic check that the bot correctly answered or declined, and that it cited a passage containing the evidence. The bot's answers are in [`data/answer_results.md`](data/answer_results.md).
+The questions, expected answers and expected sources are in [`test_questions.txt`](test_questions.txt). The evaluation script reads the same questions from [`data/test_questions.json`](data/test_questions.json). Two of them have no answer in the book. In the last run, all 10 passed an automatic check that the bot correctly answered or declined, and that it cited a passage containing the evidence. The bot's answers are in [`data/answer_results.md`](data/answer_results.md).
 
 ```bash
 python evaluate.py answers      # run them again (uses the Gemini API)
