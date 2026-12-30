@@ -4,6 +4,8 @@ A chatbot that answers questions about one Bangla history book. Every answer com
 
 **Book:** [সিরাজদ্দৌলা, অক্ষয়কুমার মৈত্রেয় (১৯০২)](https://bn.wikisource.org/wiki/সিরাজদ্দৌলা_(অক্ষয়কুমার_মৈত্রেয়,_১৯০২)) on Bengali Wikisource: a preface and 29 chapters, 408 pages.
 
+**Demo video:** [Watch on Google Drive](https://drive.google.com/file/d/1pNOezyPBbRNhYNL9x9er79oJqyX1oJxa/view?usp=sharing)
+
 ## How to run
 
 You need Python 3.12 (the version this was tested with), about 5 GB of free disk space and a [Gemini API key](https://aistudio.google.com/apikey).
