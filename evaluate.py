@@ -1,6 +1,7 @@
 """Evaluation.
 
     python evaluate.py answers      ask the chatbot the 10 test questions (needs GOOGLE_API_KEY)
+    python evaluate.py app          hit rate of the retriever the app uses
     python evaluate.py retrieval    bonus: compare chunk sizes and embedding models by hit rate
 """
 import argparse
@@ -29,8 +30,22 @@ def first_hit(docs: list, evidence: list[str]) -> int | None:
     return None
 
 
+def book_questions() -> list[dict]:
+    return [q for q in load("test_questions") if q["in_book"]] + load("retrieval_questions")
+
+
+def app() -> None:
+    from rag import load_retriever
+
+    retriever, questions = load_retriever(), book_questions()
+    missed = [q["question"] for q in questions
+              if first_hit(retriever.invoke(q["question"]), q["evidence"]) is None]
+    print(f"App retriever: {len(questions) - len(missed)}/{len(questions)} questions found. "
+          f"Missed: {'; '.join(missed) or 'none'}")
+
+
 def retrieval() -> None:
-    questions = [q for q in load("test_questions") if q["in_book"]] + load("retrieval_questions")
+    questions = book_questions()
     book = load_book()
     rows, misses = [], {}
     for model in MODELS:
@@ -86,5 +101,5 @@ def answers() -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("mode", choices=["answers", "retrieval"])
-    {"answers": answers, "retrieval": retrieval}[parser.parse_args().mode]()
+    parser.add_argument("mode", choices=["answers", "app", "retrieval"])
+    {"answers": answers, "app": app, "retrieval": retrieval}[parser.parse_args().mode]()

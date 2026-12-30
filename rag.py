@@ -1,14 +1,17 @@
 """Retrieve passages with LangChain and answer from them with Gemini."""
+import re
 from dataclasses import dataclass, field
 
+from langchain_community.retrievers import BM25Retriever
 from langchain_community.vectorstores import FAISS
 from langchain_community.vectorstores.utils import DistanceStrategy
 from langchain_core.documents import Document
 from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.retrievers import BaseRetriever
 from pydantic import BaseModel, Field
 
 import config
-from ingest import BanglaEmbeddings
+from ingest import BanglaEmbeddings, normalize
 
 NOT_FOUND = "দুঃখিত, এই প্রশ্নের উত্তর বইটিতে পাওয়া যায়নি।"
 
@@ -48,20 +51,41 @@ def citation(doc: Document) -> str:
     return ", ".join(p for p in parts if p)
 
 
-def load_retriever():
+class BookRetriever(BaseRetriever):
+    """FAISS results first, then the best BM25 matches that FAISS missed.
+
+    Embeddings handle paraphrase well but blur rare words such as চৌথ.
+    """
+    dense: BaseRetriever
+    keyword: BaseRetriever
+
+    def _get_relevant_documents(self, query, *, run_manager) -> list[Document]:
+        docs = self.dense.invoke(query)
+        seen = {d.page_content for d in docs}
+        return docs + [d for d in self.keyword.invoke(query) if d.page_content not in seen]
+
+
+def words(text: str) -> list[str]:
+    return re.findall(r"[\u0980-\u09ff\w]+", normalize(text))
+
+
+def load_retriever() -> BaseRetriever:
     if not config.INDEX_DIR.exists():
         raise FileNotFoundError("Index not found. Run `python ingest.py` first.")
     # The index is a local file written by ingest.py, so unpickling it is safe.
     store = FAISS.load_local(str(config.INDEX_DIR), BanglaEmbeddings(),
                              allow_dangerous_deserialization=True,
                              distance_strategy=DistanceStrategy.MAX_INNER_PRODUCT)
-    return store.as_retriever(search_kwargs={"k": config.TOP_K})
+    chunks = list(store.docstore._dict.values())
+    return BookRetriever(
+        dense=store.as_retriever(search_kwargs={"k": config.TOP_K}),
+        keyword=BM25Retriever.from_documents(chunks, preprocess_func=words, k=config.KEYWORD_K))
 
 
 def load_llm():
     from langchain_google_genai import ChatGoogleGenerativeAI
 
-    return ChatGoogleGenerativeAI(model=config.GEMINI_MODEL, max_retries=3)
+    return ChatGoogleGenerativeAI(model=config.GEMINI_MODEL, max_retries=2, timeout=30)
 
 
 class BookChatbot:

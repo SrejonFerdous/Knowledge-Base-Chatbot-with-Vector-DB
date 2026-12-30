@@ -26,7 +26,8 @@ CHUNK_OVERLAP = int(os.getenv("CHUNK_OVERLAP", "150"))
 # --- Embeddings and vector store ---
 EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "BAAI/bge-m3")
 INDEX_DIR = ROOT / "storage" / "faiss"
-TOP_K = int(os.getenv("TOP_K", "6"))
+TOP_K = int(os.getenv("TOP_K", "6"))  # passages by meaning
+KEYWORD_K = int(os.getenv("KEYWORD_K", "3"))  # extra passages by exact words
 
 # --- LLM ---
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
